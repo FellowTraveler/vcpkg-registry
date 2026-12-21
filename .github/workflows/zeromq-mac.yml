@@ -20,7 +20,7 @@ jobs:
         run: |
           rustup default stable
           rustc -vV
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_IROH=ON -DENABLE_DRAFTS=ON -DBUILD_TESTS=ON -DBUILD_SHARED=ON -DBUILD_STATIC=ON -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_CPACK=OFF
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DENABLE_IROH=ON -DENABLE_DRAFTS=ON -DBUILD_TESTS=ON -DBUILD_SHARED=ON -DBUILD_STATIC=ON -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_CPACK=OFF
           cmake --build build --target test_iroh libzmq-static iroh_ping --parallel 3
           ctest --test-dir build -R '^test_iroh' --output-on-failure --repeat until-fail:5
-          cargo test --release --locked --manifest-path src/iroh/Cargo.toml --target-dir build/iroh
+          cargo test --locked --manifest-path src/iroh/Cargo.toml --target-dir build/iroh
