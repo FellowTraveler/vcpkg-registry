@@ -2,8 +2,8 @@ if("iroh" IN_LIST FEATURES)
     vcpkg_from_github(
         OUT_SOURCE_PATH SOURCE_PATH
         REPO Open-Transactions/libzmq
-        REF 8a9262566ea2b8ed351d4050b1763f794a574b74
-        SHA512 c0b2e19fe90d0c5bb1aa2c8c6c7da19d90261ca7176fdc2c29682c0da9d30669e313f4c6fe7af01cf30cda7eda0a400479605e05603cbedd1d093ade4addccea
+        REF ea6fc398aa9f84777788167b813979d93eea5cb7
+        SHA512 388a3ee8e0408628070b703788db77b7c939905c5c4994357ec85bf382014425b4d95ca39bc6b9235f1d6a0896287ba5164c1070380c00c6f1231f629fdc29b2
     )
     # With no explicit deployment target, Cargo's C dependencies can use
     # the SDK version instead of the native compiler's lower default.
@@ -16,7 +16,26 @@ if("iroh" IN_LIST FEATURES)
             list(APPEND IROH_OPTIONS "-DCMAKE_OSX_DEPLOYMENT_TARGET=${major}.${minor}")
         endif()
     endif()
-    find_program(IROH_CARGO cargo REQUIRED)
+    if(VCPKG_TARGET_IS_WINDOWS)
+        if(NOT HOST_TRIPLET MATCHES "^${VCPKG_TARGET_ARCHITECTURE}-windows")
+            message(FATAL_ERROR "zeromq[iroh] requires a matching native Windows host")
+        endif()
+        list(APPEND IROH_OPTIONS -DENABLE_CPACK=OFF)
+        find_program(IROH_CARGO cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{USERPROFILE}/.cargo/bin" REQUIRED)
+        get_filename_component(cargo_dir "${IROH_CARGO}" DIRECTORY)
+        vcpkg_add_to_path(PREPEND "${cargo_dir}")
+        # As in OT's iroh port, Rust uses the release CRT even in its dev
+        # profile. Only static builds install that archive. The C++ library
+        # retains the triplet CRT and each side frees its own allocations.
+        if(VCPKG_LIBRARY_LINKAGE STREQUAL "static" AND NOT VCPKG_BUILD_TYPE STREQUAL "release")
+            set(VCPKG_POLICY_SKIP_CRT_LINKAGE_CHECK enabled)
+        endif()
+        if(VCPKG_CRT_LINKAGE STREQUAL "static")
+            set(ENV{RUSTFLAGS} "$ENV{RUSTFLAGS} -Ctarget-feature=+crt-static")
+        endif()
+    else()
+        find_program(IROH_CARGO cargo REQUIRED)
+    endif()
     list(APPEND IROH_OPTIONS -DENABLE_IROH=ON "-DIROH_CARGO=${IROH_CARGO}")
 else()
     vcpkg_from_github(
@@ -86,10 +105,17 @@ vcpkg_copy_pdbs()
 # The companion archive is in the link interface, not an imported target.
 # Distinguish the two paths before vcpkg merges the exported interfaces.
 if("iroh" IN_LIST FEATURES AND BUILD_STATIC AND NOT DEFINED VCPKG_BUILD_TYPE)
+    if(VCPKG_TARGET_IS_WINDOWS)
+        set(iroh_config CMake)
+        set(iroh_archive zmq_iroh.lib)
+    else()
+        set(iroh_config lib/cmake/ZeroMQ)
+        set(iroh_archive libzmq_iroh.a)
+    endif()
     vcpkg_replace_string(
-        "${CURRENT_PACKAGES_DIR}/debug/lib/cmake/ZeroMQ/ZeroMQTargets.cmake"
-        [[${_IMPORT_PREFIX}/lib/libzmq_iroh.a]]
-        [[${_IMPORT_PREFIX}/debug/lib/libzmq_iroh.a]]
+        "${CURRENT_PACKAGES_DIR}/debug/${iroh_config}/ZeroMQTargets.cmake"
+        "\${_IMPORT_PREFIX}/lib/${iroh_archive}"
+        "\${_IMPORT_PREFIX}/debug/lib/${iroh_archive}"
     )
 endif()
 
