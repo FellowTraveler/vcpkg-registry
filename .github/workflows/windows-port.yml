@@ -1,0 +1,56 @@
+name: windows-zeromq-port
+on:
+  push:
+    branches: [test-zeromq-win-port]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: x64
+            triplet: x64-windows
+          - os: windows-11-arm
+            arch: arm64
+            triplet: arm64-windows-static-md
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
+      - name: Bootstrap OT tools
+        run: |
+          rustup default stable
+          rustc -vV
+          git init C:/v
+          git -C C:/v fetch --depth 1 https://github.com/Open-Transactions/vcpkg.git 75db8c794ee452e659161987397b91d587ba375e
+          git -C C:/v checkout FETCH_HEAD
+          C:/v/bootstrap-vcpkg.bat -disableMetrics
+      - name: Install
+        working-directory: examples/zeromq-iroh
+        run: |
+          $env:VCPKG_ROOT = 'C:/v'
+          C:/v/vcpkg.exe install --triplet ${{ matrix.triplet }} --host-triplet ${{ matrix.arch }}-windows --overlay-ports="$env:GITHUB_WORKSPACE/ports/zeromq" --x-install-root=C:/i
+      - name: Test downstream
+        working-directory: examples/zeromq-iroh
+        run: |
+          foreach ($config in @('Debug','Release')) {
+            cmake -S . -B C:/c$config -G Ninja -DCMAKE_BUILD_TYPE=$config -DCMAKE_TOOLCHAIN_FILE=C:/v/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DVCPKG_INSTALLED_DIR=C:/i -DVCPKG_MANIFEST_INSTALL=OFF
+            if ($LASTEXITCODE) { exit 1 }
+            cmake --build C:/c$config --verbose
+            if ($LASTEXITCODE) { exit 1 }
+            ctest --test-dir C:/c$config -V
+            if ($LASTEXITCODE) { exit 1 }
+          }
+      - name: Logs
+        if: failure()
+        run: |
+          Get-ChildItem -Path C:/v/buildtrees/zeromq/*.log -ErrorAction SilentlyContinue | Select-String -Pattern 'error[: ]|CMake Error|FAILED:' | Select-Object -First 25
+          Get-ChildItem -Path C:/v/buildtrees/zeromq/*err.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 8 }
