@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 env:
-  ZMQ_REVISION: b8d209b4edf51639a4f484569284cba73f0ad5b6
+  ZMQ_REVISION: ea6fc398aa9f84777788167b813979d93eea5cb7
 jobs:
   linux:
     runs-on: ubuntu-24.04
@@ -51,7 +51,7 @@ jobs:
       - name: Build Windows client
         run: |
           rustup default stable
-          cmake -S . -B C:/zb -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DBUILD_TESTS=OFF -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_CURVE=OFF -DENABLE_CPACK=OFF
+          cmake -S . -B C:/zb -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DBUILD_TESTS=OFF -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_CURVE=OFF -DENABLE_CPACK=OFF
           if ($LASTEXITCODE) { exit 1 }
           cmake --build C:/zb --target iroh_ping -j4
       - name: Verify both directions with public discovery and relays off
