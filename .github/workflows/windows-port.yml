@@ -52,5 +52,5 @@ jobs:
       - name: Logs
         if: failure()
         run: |
-          Get-ChildItem -Path C:/v/buildtrees/zeromq/*.log -ErrorAction SilentlyContinue | Select-String -Pattern 'error[: ]|CMake Error|FAILED:' | Select-Object -First 25
+          Get-ChildItem -Path C:/v/buildtrees/zeromq/install-*.log -ErrorAction SilentlyContinue | Select-String -Pattern 'error[: ]|CMake Error|FAILED:' | ForEach-Object { $_.Line } | Select-Object -First 30
           Get-ChildItem -Path C:/v/buildtrees/zeromq/*err.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 8 }

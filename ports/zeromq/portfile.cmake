@@ -2,8 +2,8 @@ if("iroh" IN_LIST FEATURES)
     vcpkg_from_github(
         OUT_SOURCE_PATH SOURCE_PATH
         REPO Open-Transactions/libzmq
-        REF 3c6c901c59dfaf355075feac369151f7d994aa62
-        SHA512 9cf8b8d64af067b77e4023b3c69349092be932a30807f199815b233954abe0702325ff46907b7e1ddac9c5a4308107952e944f9638733c51367729b3b27ba359
+        REF dafd1da6dab9fae7a14cd5f606ddeb1136873b64
+        SHA512 baa885c05c8781071a82562549a98cc1415f817a34eac9e997c8488e19043b2a796956206d6ef958347bf03c9daee14556eefc7316fe3eb821688ec5bf71177e
     )
     # With no explicit deployment target, Cargo's C dependencies can use
     # the SDK version instead of the native compiler's lower default.
@@ -17,12 +17,10 @@ if("iroh" IN_LIST FEATURES)
         endif()
     endif()
     if(VCPKG_TARGET_IS_WINDOWS)
-        if(NOT VCPKG_TARGET_ARCHITECTURE STREQUAL VCPKG_HOST_SYSTEM_PROCESSOR)
-            # Rust uses its native toolchain for this build, including for custom triplets.
-            if(NOT HOST_TRIPLET MATCHES "^${VCPKG_TARGET_ARCHITECTURE}-windows")
-                message(FATAL_ERROR "zeromq[iroh] requires a matching native Windows host")
-            endif()
+        if(NOT HOST_TRIPLET MATCHES "^${VCPKG_TARGET_ARCHITECTURE}-windows")
+            message(FATAL_ERROR "zeromq[iroh] requires a matching native Windows host")
         endif()
+        list(APPEND IROH_OPTIONS -DENABLE_CPACK=OFF)
         find_program(IROH_CARGO cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{USERPROFILE}/.cargo/bin" REQUIRED)
         get_filename_component(cargo_dir "${IROH_CARGO}" DIRECTORY)
         vcpkg_add_to_path(PREPEND "${cargo_dir}")
