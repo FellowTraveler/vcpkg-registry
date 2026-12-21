@@ -1,0 +1,56 @@
+name: zeromq-windows
+on:
+  push:
+    branches: [test-zeromq-win]
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: x64
+          - os: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      CARGO_TARGET_DIR: C:/zt
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Open-Transactions/libzmq
+          ref: 3c6c901c59dfaf355075feac369151f7d994aa62
+          persist-credentials: false
+          path: zmq
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
+      - name: Native tools
+        run: |
+          rustup default stable
+          rustc -vV
+          cmake --version
+          ninja --version
+      - uses: actions/cache/restore@v4
+        with:
+          path: C:/zt
+          key: zmq-${{ runner.arch }}-${{ hashFiles('zmq/src/iroh/Cargo.lock') }}-v1
+      - name: Configure and build
+        run: |
+          cmake -S zmq -B C:/zb -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DIROH_TARGET_DIR=C:/zt -DBUILD_SHARED=ON -DBUILD_STATIC=ON -DBUILD_TESTS=ON -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_CURVE=OFF
+          if ($LASTEXITCODE) { exit 1 }
+          cmake --build C:/zb --target test_iroh libzmq-static iroh_ping -j4 -- -k 0
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: C:/zt
+          key: zmq-${{ runner.arch }}-${{ hashFiles('zmq/src/iroh/Cargo.lock') }}-v1
+      - name: Public API
+        run: ctest --test-dir C:/zb -R '^test_iroh' --output-on-failure
+      - name: Adapter
+        if: always()
+        run: cargo test --release --locked --manifest-path zmq/src/iroh/Cargo.toml
