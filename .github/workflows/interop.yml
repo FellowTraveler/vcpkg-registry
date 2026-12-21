@@ -1,0 +1,80 @@
+name: native-iroh-interop
+on:
+  push:
+    branches: [test-zeromq-interop]
+permissions:
+  contents: read
+env:
+  ZMQ_REVISION: dafd1da6dab9fae7a14cd5f606ddeb1136873b64
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Open-Transactions/libzmq
+          ref: ${{ env.ZMQ_REVISION }}
+          persist-credentials: false
+      - name: Build standalone Linux responder
+        run: |
+          rustup default stable
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DBUILD_TESTS=OFF -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DWITH_LIBBSD=OFF -DWITH_NSS=OFF -DENABLE_WS=OFF -DENABLE_CURVE=OFF
+          cmake --build build --target iroh_ping -j4
+          strip build/bin/iroh_ping
+          ldd build/bin/iroh_ping
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: build/bin/iroh_ping
+          retention-days: 1
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    needs: linux
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Open-Transactions/libzmq
+          ref: ${{ env.ZMQ_REVISION }}
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: C:/linux
+      - uses: Vampire/setup-wsl@99f50fbab2066e248b4ddc71c4f3a0667cd96fd5
+        with:
+          distribution: Ubuntu-24.04
+          wsl-version: 1
+          set-as-default: true
+      - name: Build Windows client
+        run: |
+          rustup default stable
+          cmake -S . -B C:/zb -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DBUILD_TESTS=OFF -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_CURVE=OFF -DENABLE_CPACK=OFF
+          if ($LASTEXITCODE) { exit 1 }
+          cmake --build C:/zb --target iroh_ping -j4
+      - name: Verify both directions with public discovery and relays off
+        timeout-minutes: 3
+        run: |
+          wsl --list --verbose
+          wsl --exec /usr/bin/ldd /mnt/c/linux/iroh_ping
+          @'
+          import subprocess as sp, re
+          windows = ['C:/zb/bin/iroh_ping.exe']
+          linux = ['wsl.exe','--exec','/mnt/c/linux/iroh_ping']
+          for server, client in ((linux, windows), (windows, linux)):
+              print(server, 'serving', client, flush=True)
+              with sp.Popen(server, stdout=sp.PIPE, text=True) as p:
+                  line = p.stdout.readline()
+                  print(line, flush=True)
+                  m = re.search(r"'(iroh://[^']+)' (127\.0\.0\.1:\d+)", line)
+                  assert m, line
+                  try:
+                      out = sp.check_output(client + list(m.groups()), timeout=25, text=True)
+                      reply = p.communicate(timeout=10)[0]
+                      print(out, reply)
+                      assert 'Received pong' in out and 'Received ping' in reply and p.returncode == 0
+                  finally:
+                      if p.poll() is None: p.kill()
+          '@ | python -
