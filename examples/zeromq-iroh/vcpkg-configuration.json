@@ -1,0 +1,28 @@
+{
+  "default-registry": {
+    "kind": "git",
+    "repository": "https://github.com/Open-Transactions/vcpkg",
+    "baseline": "75db8c794ee452e659161987397b91d587ba375e"
+  },
+  "registries": [
+    {
+      "kind": "git",
+      "repository": "https://github.com/Open-Transactions/vcpkg-registry",
+      "baseline": "cada3c373c12f725a8300c2deb53be0917599d87",
+      "packages": [
+        "botan",
+        "libsodium",
+        "otcommon"
+      ]
+    },
+    {
+      "kind": "git",
+      "repository": "https://github.com/FellowTraveler/vcpkg-registry",
+      "reference": "refs/heads/zeromq-iroh",
+      "baseline": "48e47908229d7f68ee56a9655d34ce27d6c3e88f",
+      "packages": [
+        "zeromq"
+      ]
+    }
+  ]
+}
