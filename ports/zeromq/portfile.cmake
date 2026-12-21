@@ -1,12 +1,34 @@
-vcpkg_from_github(
-    OUT_SOURCE_PATH SOURCE_PATH
-    REPO zeromq/libzmq
-    REF "v${VERSION}"
-    SHA512 108d9c5fa761c111585c30f9c651ed92942dda0ac661155bca52cc7b6dbeb3d27b0dd994abde206eacfc3bc88d19ed24e45b291050c38469e34dca5f8c9a037d
-    PATCHES
-        fix-arm.patch
-        fix-cmake4.patch
-)
+if("iroh" IN_LIST FEATURES)
+    vcpkg_from_github(
+        OUT_SOURCE_PATH SOURCE_PATH
+        REPO Open-Transactions/libzmq
+        REF 8a9262566ea2b8ed351d4050b1763f794a574b74
+        SHA512 c0b2e19fe90d0c5bb1aa2c8c6c7da19d90261ca7176fdc2c29682c0da9d30669e313f4c6fe7af01cf30cda7eda0a400479605e05603cbedd1d093ade4addccea
+    )
+    # With no explicit deployment target, Cargo's C dependencies can use
+    # the SDK version instead of the native compiler's lower default.
+    if(VCPKG_TARGET_IS_OSX AND NOT VCPKG_OSX_DEPLOYMENT_TARGET AND NOT DEFINED ENV{MACOSX_DEPLOYMENT_TARGET})
+        execute_process(COMMAND xcrun clang -dM -E -x c /dev/null
+            OUTPUT_VARIABLE macros COMMAND_ERROR_IS_FATAL ANY)
+        if(macros MATCHES "__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ ([0-9]+)")
+            math(EXPR major "${CMAKE_MATCH_1} / 10000")
+            math(EXPR minor "(${CMAKE_MATCH_1} / 100) % 100")
+            list(APPEND IROH_OPTIONS "-DCMAKE_OSX_DEPLOYMENT_TARGET=${major}.${minor}")
+        endif()
+    endif()
+    find_program(IROH_CARGO cargo REQUIRED)
+    list(APPEND IROH_OPTIONS -DENABLE_IROH=ON "-DIROH_CARGO=${IROH_CARGO}")
+else()
+    vcpkg_from_github(
+        OUT_SOURCE_PATH SOURCE_PATH
+        REPO zeromq/libzmq
+        REF "v${VERSION}"
+        SHA512 108d9c5fa761c111585c30f9c651ed92942dda0ac661155bca52cc7b6dbeb3d27b0dd994abde206eacfc3bc88d19ed24e45b291050c38469e34dca5f8c9a037d
+        PATCHES
+            fix-arm.patch
+            fix-cmake4.patch
+    )
+endif()
 
 string(COMPARE EQUAL "${VCPKG_LIBRARY_LINKAGE}" "static" BUILD_STATIC)
 string(COMPARE EQUAL "${VCPKG_LIBRARY_LINKAGE}" "dynamic" BUILD_SHARED)
@@ -45,6 +67,7 @@ vcpkg_cmake_configure(
         -DCMAKE_REQUIRE_FIND_PACKAGE_GnuTLS=ON
         -DWITH_LIBSODIUM_STATIC=${BUILD_STATIC}
         ${FEATURE_OPTIONS}
+        ${IROH_OPTIONS}
         ${PLATFORM_OPTIONS}
         "-DPKG_CONFIG_EXECUTABLE=${PKGCONFIG}"
     OPTIONS_DEBUG
@@ -59,6 +82,16 @@ vcpkg_cmake_configure(
 vcpkg_cmake_install()
 
 vcpkg_copy_pdbs()
+
+# The companion archive is in the link interface, not an imported target.
+# Distinguish the two paths before vcpkg merges the exported interfaces.
+if("iroh" IN_LIST FEATURES AND BUILD_STATIC AND NOT DEFINED VCPKG_BUILD_TYPE)
+    vcpkg_replace_string(
+        "${CURRENT_PACKAGES_DIR}/debug/lib/cmake/ZeroMQ/ZeroMQTargets.cmake"
+        [[${_IMPORT_PREFIX}/lib/libzmq_iroh.a]]
+        [[${_IMPORT_PREFIX}/debug/lib/libzmq_iroh.a]]
+    )
+endif()
 
 if(VCPKG_TARGET_IS_WINDOWS)
     vcpkg_cmake_config_fixup(CONFIG_PATH CMake)
@@ -76,7 +109,11 @@ if(VCPKG_LIBRARY_LINKAGE STREQUAL "static")
 endif()
 
 # Handle copyright
-vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
+if("iroh" IN_LIST FEATURES)
+    vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE" "${SOURCE_PATH}/src/iroh/NOTICE")
+else()
+    vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
+endif()
 file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/include" "${CURRENT_PACKAGES_DIR}/debug/share" "${CURRENT_PACKAGES_DIR}/share/zmq")
 
 vcpkg_fixup_pkgconfig()
