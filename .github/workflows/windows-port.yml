@@ -13,7 +13,16 @@ jobs:
         include:
           - os: windows-2025
             arch: x64
+            triplet: x64-windows
+          - os: windows-2025
+            arch: x64
+            triplet: x64-windows-static-md
+          - os: windows-2025
+            arch: x64
             triplet: x64-windows-static
+          - os: windows-11-arm
+            arch: arm64
+            triplet: arm64-windows-static-md
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

@@ -18,8 +18,8 @@
     {
       "kind": "git",
       "repository": "https://github.com/FellowTraveler/vcpkg-registry",
-      "reference": "refs/heads/test-zeromq-win-port",
-      "baseline": "d3811974532701df3ba4142fc5fdec0b2b7abecb",
+      "reference": "refs/heads/zeromq-iroh",
+      "baseline": "ada7226b73f27b2564a1cce024ebca8feee02278",
       "packages": [
         "zeromq"
       ]

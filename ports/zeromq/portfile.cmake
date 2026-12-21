@@ -24,6 +24,12 @@ if("iroh" IN_LIST FEATURES)
         find_program(IROH_CARGO cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{USERPROFILE}/.cargo/bin" REQUIRED)
         get_filename_component(cargo_dir "${IROH_CARGO}" DIRECTORY)
         vcpkg_add_to_path(PREPEND "${cargo_dir}")
+        # As in OT's iroh port, Rust uses the release CRT even in its dev
+        # profile. Only static builds install that archive. The C++ library
+        # retains the triplet CRT and each side frees its own allocations.
+        if(VCPKG_LIBRARY_LINKAGE STREQUAL "static" AND NOT VCPKG_BUILD_TYPE STREQUAL "release")
+            set(VCPKG_POLICY_SKIP_CRT_LINKAGE_CHECK enabled)
+        endif()
         if(VCPKG_CRT_LINKAGE STREQUAL "static")
             set(ENV{RUSTFLAGS} "$ENV{RUSTFLAGS} -Ctarget-feature=+crt-static")
         endif()
