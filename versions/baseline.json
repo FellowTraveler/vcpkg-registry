@@ -38,7 +38,7 @@
         },
         "zeromq": {
             "baseline": "4.3.5",
-            "port-version": 21
+            "port-version": 22
         }
     }
 }
