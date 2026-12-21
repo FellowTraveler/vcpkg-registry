@@ -1,19 +1,43 @@
 # ZeroMQ with Iroh for Open-Transactions
 
 This example uses the OT registries and routes only `zeromq` to the test registry.
-Port `4.3.5#22` retains upstream 4.3.5 by default. The optional `iroh` feature
-selects Open-Transactions/libzmq at `8a9262566ea2b8ed351d4050b1763f794a574b74`
+Port `4.3.5#23` retains upstream 4.3.5 by default. The optional `iroh` feature
+selects Open-Transactions/libzmq at `ea6fc398aa9f84777788167b813979d93eea5cb7`
 and enables the draft API. That fork identifies itself as 4.3.6. Use
 `zmq_has("iroh")` to detect support. CURVE and libsodium remain enabled in this example.
 
 ## Try the example
 
-Use a native Linux or macOS environment with CMake, Ninja, a C++ toolchain,
+Use a native Windows, macOS or Linux environment with CMake, Ninja, a C++ toolchain,
 a current stable Rust toolchain including Cargo, and a bootstrapped vcpkg.
 Set VCPKG_ROOT to its checkout. The initial build downloads locked Rust
 dependencies. No separate iroh port or daemon is needed.
 
-From this directory run
+### Windows
+
+Use a native x64 or ARM64 Developer PowerShell with MSVC, Windows SDK and the
+matching stable Rust MSVC host. Check the host with `rustc -vV`. Use a short
+checkout and build path. From the example directory run
+
+```powershell
+cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows
+cmake --build out
+ctest --test-dir out -V
+```
+
+For native ARM64 use `arm64-windows-static-md` instead. Use a fresh build
+directory for each triplet or configuration. The dynamic build needs the
+matching DLLs next to the executable or on PATH.
+
+The example selects the static MSVC runtime for `x64-windows-static`. Existing
+consumers using this triplet must also compile with `/MT` or `/MTd`.
+For static libraries with the normal DLL runtime use `x64-windows-static-md`.
+Rust uses its release runtime even in Debug. Keep allocations and frees on
+the same side of the C API and use the ZeroMQ cleanup functions.
+
+### macOS and Linux
+
+From the example directory run
 
 ```sh
 cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release \

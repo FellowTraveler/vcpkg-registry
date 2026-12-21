@@ -19,7 +19,7 @@
       "kind": "git",
       "repository": "https://github.com/FellowTraveler/vcpkg-registry",
       "reference": "refs/heads/zeromq-iroh",
-      "baseline": "48e47908229d7f68ee56a9655d34ce27d6c3e88f",
+      "baseline": "ada7226b73f27b2564a1cce024ebca8feee02278",
       "packages": [
         "zeromq"
       ]
