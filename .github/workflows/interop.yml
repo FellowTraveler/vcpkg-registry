@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 env:
-  ZMQ_REVISION: 35f8675ecac8b302a785ec52f00a61d7a81188be
+  ZMQ_REVISION: b8d209b4edf51639a4f484569284cba73f0ad5b6
 jobs:
   linux:
     runs-on: ubuntu-24.04
@@ -19,7 +19,7 @@ jobs:
       - name: Build standalone Linux responder
         run: |
           rustup default stable
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DBUILD_TESTS=OFF -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DWITH_LIBBSD=OFF -DWITH_NSS=OFF -DENABLE_WS=OFF -DENABLE_CURVE=OFF
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DBUILD_TESTS=OFF -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DWITH_LIBBSD=OFF -DWITH_NSS=OFF -DENABLE_WS=OFF -DENABLE_CURVE=OFF
           cmake --build build --target iroh_ping -j4
           strip build/bin/iroh_ping
           ldd build/bin/iroh_ping
@@ -51,7 +51,7 @@ jobs:
       - name: Build Windows client
         run: |
           rustup default stable
-          cmake -S . -B C:/zb -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DBUILD_TESTS=OFF -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_CURVE=OFF -DENABLE_CPACK=OFF
+          cmake -S . -B C:/zb -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DBUILD_TESTS=OFF -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_CURVE=OFF -DENABLE_CPACK=OFF
           if ($LASTEXITCODE) { exit 1 }
           cmake --build C:/zb --target iroh_ping -j4
       - name: Verify both directions with public discovery and relays off
