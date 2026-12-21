@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 env:
-  ZMQ_REVISION: ea6fc398aa9f84777788167b813979d93eea5cb7
+  ZMQ_REVISION: 977262e2b55288716afef3f1177ada4063ae09b9
 jobs:
   linux:
     runs-on: ubuntu-24.04
