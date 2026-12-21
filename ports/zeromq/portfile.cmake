@@ -2,8 +2,8 @@ if("iroh" IN_LIST FEATURES)
     vcpkg_from_github(
         OUT_SOURCE_PATH SOURCE_PATH
         REPO Open-Transactions/libzmq
-        REF af3940de25e87da514aa663869688b868cea69ba
-        SHA512 55ace2caf78bd5393c57d0c274c8696e53bff1c86c3d6ca3d9e487ce5752724d9ae829b34c12c5ed9bb2f263d1e129eada504319c002ac70458271b216892bfb
+        REF 977262e2b55288716afef3f1177ada4063ae09b9
+        SHA512 8f824c6b11a1f2b559da3209f5684ec2bd917bf8de9e3357e68f55432ca0e7f8a623f12a2a1b83e6dde912a6da2bf438574dc77cf9ba07371b54fc8ad92b52bb
     )
     # With no explicit deployment target, Cargo's C dependencies can use
     # the SDK version instead of the native compiler's lower default.
