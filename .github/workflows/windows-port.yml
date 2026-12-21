@@ -14,6 +14,12 @@ jobs:
           - os: windows-2025
             arch: x64
             triplet: x64-windows
+          - os: windows-2025
+            arch: x64
+            triplet: x64-windows-static-md
+          - os: windows-2025
+            arch: x64
+            triplet: x64-windows-static
           - os: windows-11-arm
             arch: arm64
             triplet: arm64-windows-static-md
@@ -37,10 +43,22 @@ jobs:
         working-directory: examples/zeromq-iroh
         run: |
           $env:VCPKG_ROOT = 'C:/v'
-          C:/v/vcpkg.exe install --triplet ${{ matrix.triplet }} --host-triplet ${{ matrix.arch }}-windows --overlay-ports="$env:GITHUB_WORKSPACE/ports/zeromq" --x-install-root=C:/i
+          C:/v/vcpkg.exe install --triplet ${{ matrix.triplet }} --host-triplet ${{ matrix.arch }}-windows --x-install-root=C:/i
+      - uses: actions/checkout@v4
+        with:
+          repository: Open-Transactions/libzmq
+          ref: 35f8675ecac8b302a785ec52f00a61d7a81188be
+          persist-credentials: false
+          path: source
       - name: Test downstream
         working-directory: examples/zeromq-iroh
         run: |
+          @'
+          add_executable(transport ../../source/tests/test_iroh.cpp)
+          target_link_libraries(transport PRIVATE libzmq-static)
+          add_test(NAME transport COMMAND transport)
+          set_tests_properties(transport PROPERTIES TIMEOUT 90)
+          '@ | Add-Content CMakeLists.txt
           foreach ($config in @('Debug','Release')) {
             cmake -S . -B C:/c$config -G Ninja -DCMAKE_BUILD_TYPE=$config -DCMAKE_TOOLCHAIN_FILE=C:/v/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DVCPKG_INSTALLED_DIR=C:/i -DVCPKG_MANIFEST_INSTALL=OFF
             if ($LASTEXITCODE) { exit 1 }
