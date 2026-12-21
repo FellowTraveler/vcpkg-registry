@@ -39,9 +39,11 @@ jobs:
         with:
           path: C:/zt
           key: zmq-${{ runner.arch }}-${{ hashFiles('zmq/src/iroh/Cargo.lock') }}-v1
+      - name: Build Rust
+        run: cargo build --locked --release --manifest-path zmq/src/iroh/Cargo.toml
       - name: Configure and build
         run: |
-          cmake -S zmq -B C:/zb -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DIROH_TARGET_DIR=C:/zt -DBUILD_SHARED=ON -DBUILD_STATIC=ON -DBUILD_TESTS=ON -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_CURVE=OFF
+          cmake -S zmq -B C:/zb -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DIROH_TARGET_DIR=C:/zt -DBUILD_SHARED=ON -DBUILD_STATIC=ON -DBUILD_TESTS=ON -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_CURVE=OFF -DENABLE_PRECOMPILED=OFF -DENABLE_CPACK=OFF
           if ($LASTEXITCODE) { exit 1 }
           cmake --build C:/zb --target test_iroh libzmq-static iroh_ping -j4 -- -k 0
       - uses: actions/cache/save@v4
