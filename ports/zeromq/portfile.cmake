@@ -1,12 +1,54 @@
-vcpkg_from_github(
-    OUT_SOURCE_PATH SOURCE_PATH
-    REPO zeromq/libzmq
-    REF "v${VERSION}"
-    SHA512 108d9c5fa761c111585c30f9c651ed92942dda0ac661155bca52cc7b6dbeb3d27b0dd994abde206eacfc3bc88d19ed24e45b291050c38469e34dca5f8c9a037d
-    PATCHES
-        fix-arm.patch
-        fix-cmake4.patch
-)
+if("iroh" IN_LIST FEATURES)
+    vcpkg_from_github(
+        OUT_SOURCE_PATH SOURCE_PATH
+        REPO Open-Transactions/libzmq
+        REF 977262e2b55288716afef3f1177ada4063ae09b9
+        SHA512 8f824c6b11a1f2b559da3209f5684ec2bd917bf8de9e3357e68f55432ca0e7f8a623f12a2a1b83e6dde912a6da2bf438574dc77cf9ba07371b54fc8ad92b52bb
+    )
+    # With no explicit deployment target, Cargo's C dependencies can use
+    # the SDK version instead of the native compiler's lower default.
+    if(VCPKG_TARGET_IS_OSX AND NOT VCPKG_OSX_DEPLOYMENT_TARGET AND NOT DEFINED ENV{MACOSX_DEPLOYMENT_TARGET})
+        execute_process(COMMAND xcrun clang -dM -E -x c /dev/null
+            OUTPUT_VARIABLE macros COMMAND_ERROR_IS_FATAL ANY)
+        if(macros MATCHES "__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ ([0-9]+)")
+            math(EXPR major "${CMAKE_MATCH_1} / 10000")
+            math(EXPR minor "(${CMAKE_MATCH_1} / 100) % 100")
+            list(APPEND IROH_OPTIONS "-DCMAKE_OSX_DEPLOYMENT_TARGET=${major}.${minor}")
+        endif()
+    endif()
+    if(VCPKG_TARGET_IS_WINDOWS)
+        if(NOT HOST_TRIPLET MATCHES "^${VCPKG_TARGET_ARCHITECTURE}-windows")
+            message(FATAL_ERROR "zeromq[iroh] requires a matching native Windows host")
+        endif()
+        list(APPEND IROH_OPTIONS -DENABLE_CPACK=OFF)
+        find_program(IROH_CARGO cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{USERPROFILE}/.cargo/bin" REQUIRED)
+        get_filename_component(cargo_dir "${IROH_CARGO}" DIRECTORY)
+        vcpkg_add_to_path(PREPEND "${cargo_dir}")
+        # As in OT's iroh port, Rust uses the release CRT even in its dev
+        # profile. Only static builds install that archive. The C++ library
+        # retains the triplet CRT and each side frees its own allocations.
+        if(VCPKG_LIBRARY_LINKAGE STREQUAL "static" AND NOT VCPKG_BUILD_TYPE STREQUAL "release")
+            set(VCPKG_POLICY_SKIP_CRT_LINKAGE_CHECK enabled)
+        endif()
+        if(VCPKG_CRT_LINKAGE STREQUAL "static")
+            set(ENV{RUSTFLAGS} "$ENV{RUSTFLAGS} -Ctarget-feature=+crt-static")
+        endif()
+    else()
+        find_program(IROH_CARGO cargo REQUIRED)
+    endif()
+    list(APPEND IROH_OPTIONS -DENABLE_IROH=ON "-DIROH_CARGO=${IROH_CARGO}")
+else()
+    vcpkg_from_github(
+        OUT_SOURCE_PATH SOURCE_PATH
+        REPO zeromq/libzmq
+        # The registry date identifies the OT snapshot, not an upstream tag.
+        REF "v4.3.5"
+        SHA512 108d9c5fa761c111585c30f9c651ed92942dda0ac661155bca52cc7b6dbeb3d27b0dd994abde206eacfc3bc88d19ed24e45b291050c38469e34dca5f8c9a037d
+        PATCHES
+            fix-arm.patch
+            fix-cmake4.patch
+    )
+endif()
 
 string(COMPARE EQUAL "${VCPKG_LIBRARY_LINKAGE}" "static" BUILD_STATIC)
 string(COMPARE EQUAL "${VCPKG_LIBRARY_LINKAGE}" "dynamic" BUILD_SHARED)
@@ -45,6 +87,7 @@ vcpkg_cmake_configure(
         -DCMAKE_REQUIRE_FIND_PACKAGE_GnuTLS=ON
         -DWITH_LIBSODIUM_STATIC=${BUILD_STATIC}
         ${FEATURE_OPTIONS}
+        ${IROH_OPTIONS}
         ${PLATFORM_OPTIONS}
         "-DPKG_CONFIG_EXECUTABLE=${PKGCONFIG}"
     OPTIONS_DEBUG
@@ -59,6 +102,23 @@ vcpkg_cmake_configure(
 vcpkg_cmake_install()
 
 vcpkg_copy_pdbs()
+
+# The companion archive is in the link interface, not an imported target.
+# Distinguish the two paths before vcpkg merges the exported interfaces.
+if("iroh" IN_LIST FEATURES AND BUILD_STATIC AND NOT DEFINED VCPKG_BUILD_TYPE)
+    if(VCPKG_TARGET_IS_WINDOWS)
+        set(iroh_config CMake)
+        set(iroh_archive zmq_iroh.lib)
+    else()
+        set(iroh_config lib/cmake/ZeroMQ)
+        set(iroh_archive libzmq_iroh.a)
+    endif()
+    vcpkg_replace_string(
+        "${CURRENT_PACKAGES_DIR}/debug/${iroh_config}/ZeroMQTargets.cmake"
+        "\${_IMPORT_PREFIX}/lib/${iroh_archive}"
+        "\${_IMPORT_PREFIX}/debug/lib/${iroh_archive}"
+    )
+endif()
 
 if(VCPKG_TARGET_IS_WINDOWS)
     vcpkg_cmake_config_fixup(CONFIG_PATH CMake)
@@ -76,7 +136,11 @@ if(VCPKG_LIBRARY_LINKAGE STREQUAL "static")
 endif()
 
 # Handle copyright
-vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
+if("iroh" IN_LIST FEATURES)
+    vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE" "${SOURCE_PATH}/src/iroh/NOTICE")
+else()
+    vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
+endif()
 file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/include" "${CURRENT_PACKAGES_DIR}/debug/share" "${CURRENT_PACKAGES_DIR}/share/zmq")
 
 vcpkg_fixup_pkgconfig()
