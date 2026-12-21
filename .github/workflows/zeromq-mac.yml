@@ -1,0 +1,26 @@
+name: macos-iroh
+on:
+  push:
+    branches: [test-zeromq-macos]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '14.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Open-Transactions/libzmq
+          ref: ea6fc398aa9f84777788167b813979d93eea5cb7
+          persist-credentials: false
+      - name: Build both libraries and run the public Iroh API
+        run: |
+          rustup default stable
+          rustc -vV
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_IROH=ON -DENABLE_DRAFTS=ON -DBUILD_TESTS=ON -DBUILD_SHARED=ON -DBUILD_STATIC=ON -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_CPACK=OFF
+          cmake --build build --target test_iroh libzmq-static iroh_ping --parallel 3
+          ctest --test-dir build -R '^test_iroh' --output-on-failure --repeat until-fail:3
+          cargo test --release --locked --manifest-path src/iroh/Cargo.toml --target-dir build/iroh
