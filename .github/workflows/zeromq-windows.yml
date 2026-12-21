@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Open-Transactions/libzmq
-          ref: 35f8675ecac8b302a785ec52f00a61d7a81188be
+          ref: b8d209b4edf51639a4f484569284cba73f0ad5b6
           persist-credentials: false
           path: zmq
       - uses: ilammy/msvc-dev-cmd@v1
@@ -52,7 +52,7 @@ jobs:
           path: C:/zt
           key: zmq-${{ runner.arch }}-${{ hashFiles('zmq/src/iroh/Cargo.lock') }}-v1
       - name: Public API
-        run: ctest --test-dir C:/zb -R '^test_iroh' --output-on-failure
+        run: ctest --test-dir C:/zb -R '^test_iroh' --repeat until-fail:3 --output-on-failure
       - name: Adapter
         if: always()
         run: cargo test --release --locked --manifest-path zmq/src/iroh/Cargo.toml
