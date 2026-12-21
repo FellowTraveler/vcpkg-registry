@@ -1,8 +1,8 @@
 # ZeroMQ with Iroh for Open-Transactions
 
 This example uses the OT registries and routes only `zeromq` to the test registry.
-Snapshot `2026-12-21` retains upstream 4.3.5 by default. The optional `iroh` feature
-selects Open-Transactions/libzmq at `ea6fc398aa9f84777788167b813979d93eea5cb7`
+Snapshot `2026-12-21.1` retains upstream 4.3.5 by default. The optional `iroh` feature
+selects Open-Transactions/libzmq at `af3940de25e87da514aa663869688b868cea69ba`
 and enables the draft API. That fork identifies itself as 4.3.6. Use
 `zmq_has("iroh")` to detect support. CURVE and libsodium remain enabled in this example.
 
