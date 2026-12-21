@@ -39,11 +39,22 @@ jobs:
           git -C C:/v fetch --depth 1 https://github.com/Open-Transactions/vcpkg.git 75db8c794ee452e659161987397b91d587ba375e
           git -C C:/v checkout FETCH_HEAD
           C:/v/bootstrap-vcpkg.bat -disableMetrics
+      - uses: actions/cache/restore@v4
+        id: packages
+        with:
+          path: C:/i
+          key: installed-v1-${{ matrix.triplet }}-${{ hashFiles('examples/zeromq-iroh/vcpkg*.json','ports/zeromq/**') }}
       - name: Install
+        if: steps.packages.outputs.cache-hit != 'true'
         working-directory: examples/zeromq-iroh
         run: |
           $env:VCPKG_ROOT = 'C:/v'
           C:/v/vcpkg.exe install --triplet ${{ matrix.triplet }} --host-triplet ${{ matrix.arch }}-windows --x-install-root=C:/i
+      - uses: actions/cache/save@v4
+        if: steps.packages.outputs.cache-hit != 'true'
+        with:
+          path: C:/i
+          key: ${{ steps.packages.outputs.cache-primary-key }}
       - uses: actions/checkout@v4
         with:
           repository: Open-Transactions/libzmq
@@ -60,7 +71,7 @@ jobs:
           set_tests_properties(transport PROPERTIES TIMEOUT 90)
           '@ | Add-Content CMakeLists.txt
           foreach ($config in @('Debug','Release')) {
-            cmake -S . -B C:/c$config -G Ninja -DCMAKE_BUILD_TYPE=$config -DCMAKE_TOOLCHAIN_FILE=C:/v/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DVCPKG_INSTALLED_DIR=C:/i -DVCPKG_MANIFEST_INSTALL=OFF
+            cmake -S . -B C:/c$config -G Ninja "-DCMAKE_BUILD_TYPE=$config" -DCMAKE_TOOLCHAIN_FILE=C:/v/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DVCPKG_INSTALLED_DIR=C:/i -DVCPKG_MANIFEST_INSTALL=OFF
             if ($LASTEXITCODE) { exit 1 }
             cmake --build C:/c$config --verbose
             if ($LASTEXITCODE) { exit 1 }
