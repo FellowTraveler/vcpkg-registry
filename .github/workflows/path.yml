@@ -1,0 +1,47 @@
+name: Iroh path
+on:
+  push:
+    branches: [test-iroh-path]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  responder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Open-Transactions/libzmq
+          ref: fffaed186a43becc510b0bde6fd6fc2610183d51
+          path: zmq
+          persist-credentials: false
+      - name: Build
+        run: |
+          cmake -S zmq -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENABLE_IROH=ON -DENABLE_DRAFTS=ON -DBUILD_TESTS=OFF -DBUILD_STATIC=OFF -DWITH_TLS=OFF
+          CARGO_PROFILE_DEV_DEBUG=0 cmake --build build --target libzmq -j3
+          c++ -std=c++17 -DZMQ_BUILD_DRAFT_API -Izmq/include probe.cpp -Lbuild/lib -Wl,-rpath,"$PWD/build/lib" -lzmq -o probe
+      - name: Start ephemeral responder
+        run: |
+          IROH_C_LOG=iroh=debug ./probe >endpoint.txt 2>trace &
+          for i in {1..20}; do test -s endpoint.txt && exit 0; sleep 1; done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          path: endpoint.txt
+          name: endpoint
+          retention-days: 1
+      - name: Verify
+        run: |
+          for i in {1..240}; do
+            if grep -q '150 ordered exchanges completed' trace; then
+              grep -oE 'network_path=(Relay|Ip|Direct)' trace | sort | uniq -c || true
+              exit 0
+            fi
+            if grep -q 'probe failed' trace; then break; fi
+            sleep 1
+          done
+          exit 1
