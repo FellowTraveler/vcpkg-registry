@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Open-Transactions/libzmq
-          ref: 1ae4a1bd7059b2a878f30be09298e557502365b8
+          ref: dc69e3f113d5ca84f6a2b15bddab217593290811
           persist-credentials: false
           path: source
       - name: Test downstream
