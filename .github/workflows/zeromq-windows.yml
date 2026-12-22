@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Open-Transactions/libzmq
-          ref: 977262e2b55288716afef3f1177ada4063ae09b9
+          ref: fdc1f9593183892b30b5f68d978ad3f63c9a77ee
           persist-credentials: false
           path: zmq
       - uses: ilammy/msvc-dev-cmd@v1
