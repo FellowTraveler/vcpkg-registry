@@ -43,6 +43,7 @@ jobs:
       - if: matrix.abi == 'x86_64'
         run: |
           sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           echo y | sdkmanager 'system-images;android-35;google_apis;x86_64' || exit 1
           echo no | avdmanager create avd -n test -k 'system-images;android-35;google_apis;x86_64'
           "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >/tmp/emulator.log 2>&1 &
