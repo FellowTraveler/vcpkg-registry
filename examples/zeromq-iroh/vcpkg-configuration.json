@@ -18,8 +18,8 @@
     {
       "kind": "git",
       "repository": "https://github.com/FellowTraveler/vcpkg-registry",
-      "reference": "refs/heads/ot-iroh-ndk",
-      "baseline": "0960f142922de552a70a54043c23c122e0d96a5c",
+      "reference": "refs/heads/ot-iroh-platforms",
+      "baseline": "3969ecebf9f914af765dca6294c377524c666a17",
       "packages": [
         "zeromq"
       ]
