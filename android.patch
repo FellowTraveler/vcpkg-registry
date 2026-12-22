@@ -1,8 +1,8 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 43fa752b..ab66cf94 100644
+index 43fa752b..e0b60f2f 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -1265,7 +1265,37 @@ if(ENABLE_IROH)
+@@ -1265,7 +1265,44 @@ if(ENABLE_IROH)
    set(iroh_native_libs ${CMAKE_DL_LIBS})
    set(iroh_pc "-lzmq_iroh -lpthread -lm")
    set(iroh_filename libzmq_iroh.a)
@@ -19,7 +19,14 @@ index 43fa752b..ab66cf94 100644
 +    endif()
 +    # Only cross-compile target crates. Cargo build scripts run on the host.
 +    get_filename_component(ndk_bin "${CMAKE_C_COMPILER}" DIRECTORY)
-+    set(ndk_cc "${ndk_bin}/${iroh_target}${CMAKE_SYSTEM_VERSION}-clang")
++    if(CMAKE_C_COMPILER_TARGET MATCHES "android([0-9]+)$")
++      set(iroh_api "${CMAKE_MATCH_1}")
++    elseif(ANDROID_PLATFORM MATCHES "^android-([0-9]+)$")
++      set(iroh_api "${CMAKE_MATCH_1}")
++    else()
++      set(iroh_api "${CMAKE_SYSTEM_VERSION}")
++    endif()
++    set(ndk_cc "${ndk_bin}/${iroh_target}${iroh_api}-clang")
 +    if(CMAKE_HOST_WIN32)
 +      set(ndk_suffix ".cmd")
 +    else()
@@ -41,7 +48,7 @@ index 43fa752b..ab66cf94 100644
      set(iroh_filename zmq_iroh.lib)
      set(iroh_native_libs legacy_stdio_definitions iphlpapi bcrypt advapi32 kernel32
          ntdll userenv ws2_32 dbghelp secur32 crypt32 ncrypt dnsapi powrprof ole32 shell32 user32)
-@@ -1302,9 +1332,9 @@ if(ENABLE_IROH)
+@@ -1302,9 +1339,9 @@ if(ENABLE_IROH)
      set(iroh_profile release)
      set(iroh_cargo_profile release)
    endif()
