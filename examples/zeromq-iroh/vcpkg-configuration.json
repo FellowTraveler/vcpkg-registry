@@ -18,8 +18,8 @@
     {
       "kind": "git",
       "repository": "https://github.com/FellowTraveler/vcpkg-registry",
-      "reference": "refs/heads/zeromq-android",
-      "baseline": "28bf8246be131b417ed76ca43ddbddd391b99f7d",
+      "reference": "refs/heads/ot-zeromq-android",
+      "baseline": "f257a74a3022cc5bdc3ba90d3eed0d7f935e5247",
       "packages": [
         "zeromq"
       ]
