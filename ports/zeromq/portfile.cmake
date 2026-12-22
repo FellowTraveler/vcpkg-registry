@@ -2,8 +2,8 @@ if("iroh" IN_LIST FEATURES)
     vcpkg_from_github(
         OUT_SOURCE_PATH SOURCE_PATH
         REPO Open-Transactions/libzmq
-        REF 977262e2b55288716afef3f1177ada4063ae09b9
-        SHA512 8f824c6b11a1f2b559da3209f5684ec2bd917bf8de9e3357e68f55432ca0e7f8a623f12a2a1b83e6dde912a6da2bf438574dc77cf9ba07371b54fc8ad92b52bb
+        REF 1ae4a1bd7059b2a878f30be09298e557502365b8
+        SHA512 d8d61cea2d961867ff6a81588fc2f0d0d63c58ab2c61f430462193d0f05245f7b3b8fbc66da9ccca5d8f7f13f1dc4d3db21e3ad430463438cfad2a1336c00fff
     )
     # With no explicit deployment target, Cargo's C dependencies can use
     # the SDK version instead of the native compiler's lower default.
@@ -70,13 +70,19 @@ endif()
 
 vcpkg_find_acquire_program(PKGCONFIG)
 
+# Avoid host standard-library module discovery when cross-compiling with the NDK.
+set(zmq_cxx 23)
+if(VCPKG_TARGET_IS_ANDROID AND "iroh" IN_LIST FEATURES)
+    set(zmq_cxx 17)
+endif()
+
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"
     OPTIONS
         # libzmq defaults to C++11. libc++ defines std::map comparator helpers
         # differently below C++14, so mixing C++11 libzmq with C++14+ code
         # that uses the same std::map instantiations is an ODR violation.
-        -DCMAKE_CXX_STANDARD=23
+        -DCMAKE_CXX_STANDARD=${zmq_cxx}
         -DZMQ_BUILD_TESTS=OFF
         -DBUILD_STATIC=${BUILD_STATIC}
         -DBUILD_SHARED=${BUILD_SHARED}
