@@ -1,6 +1,6 @@
 # ZeroMQ with Iroh for Open-Transactions
 
-This example uses the OT registries and routes only `zeromq` to the test registry.
+This example uses the merged Open-Transactions registry port.
 Snapshot `2026-12-21.2` retains upstream 4.3.5 by default. The optional `iroh` feature
 selects Open-Transactions/libzmq at `977262e2b55288716afef3f1177ada4063ae09b9`
 and enables the draft API. That fork identifies itself as 4.3.6. Use
@@ -53,13 +53,14 @@ opening a network listener. Use separate private identities for real peers.
 
 1. In `vcpkg.json`, add `iroh` to the existing `zeromq` features alongside
    `curve` and `sodium`. Keep `default-features` false.
-2. In `vcpkg-configuration.json`, remove only `zeromq` from the existing
-   OT registry package list and append the last registry object in the
-   example configuration. Keep the other baselines in your checkout.
+2. In `vcpkg-configuration.json`, keep `zeromq` in the OT registry package
+   list. Set that registry's baseline to
+   `e054f3b92707a11c19e801c0fc834f8770b2a500` or a newer compatible commit.
+   Keep the default registry unchanged.
 3. Use a fresh CMake build directory. Existing consumers of
    `find_package(ZeroMQ CONFIG REQUIRED)` and `libzmq-static` need no manual
    Rust link flags. Use matching headers and libraries from the same install.
 
-The registry reference is a branch in a fork. The version database pins the
+The version database pins the
 port tree and the port verifies the libzmq archive with SHA-512.
 For rollback restore both manifest edits and configure in a clean directory.
