@@ -70,13 +70,19 @@ endif()
 
 vcpkg_find_acquire_program(PKGCONFIG)
 
+# Avoid host standard-library module discovery when cross-compiling with the NDK.
+set(zmq_cxx 23)
+if(VCPKG_TARGET_IS_ANDROID AND "iroh" IN_LIST FEATURES)
+    set(zmq_cxx 17)
+endif()
+
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"
     OPTIONS
         # libzmq defaults to C++11. libc++ defines std::map comparator helpers
         # differently below C++14, so mixing C++11 libzmq with C++14+ code
         # that uses the same std::map instantiations is an ODR violation.
-        -DCMAKE_CXX_STANDARD=23
+        -DCMAKE_CXX_STANDARD=${zmq_cxx}
         -DZMQ_BUILD_TESTS=OFF
         -DBUILD_STATIC=${BUILD_STATIC}
         -DBUILD_SHARED=${BUILD_SHARED}
