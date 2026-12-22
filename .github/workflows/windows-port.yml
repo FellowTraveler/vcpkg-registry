@@ -50,6 +50,13 @@ jobs:
         run: |
           $env:VCPKG_ROOT = 'C:/v'
           C:/v/vcpkg.exe install --triplet ${{ matrix.triplet }} --host-triplet ${{ matrix.arch }}-windows --x-install-root=C:/i
+      - name: Check CURVE tool packaging
+        if: matrix.triplet == 'x64-windows'
+        run: |
+          $root = 'C:/i/x64-windows'
+          if ((Test-Path "$root/bin/curve_keygen.exe") -or (Test-Path "$root/debug/bin/curve_keygen.exe")) { throw 'Unexpected tool in bin' }
+          & "$root/tools/zeromq/curve_keygen.exe" > $null
+          if ($LASTEXITCODE -ne 0) { throw 'curve_keygen failed' }
       - uses: actions/cache/save@v4
         if: steps.packages.outputs.cache-hit != 'true'
         with:
