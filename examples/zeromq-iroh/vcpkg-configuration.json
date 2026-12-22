@@ -1,0 +1,20 @@
+{
+  "default-registry": {
+    "kind": "git",
+    "repository": "https://github.com/Open-Transactions/vcpkg",
+    "baseline": "75db8c794ee452e659161987397b91d587ba375e"
+  },
+  "registries": [
+    {
+      "kind": "git",
+      "repository": "https://github.com/Open-Transactions/vcpkg-registry",
+      "baseline": "e054f3b92707a11c19e801c0fc834f8770b2a500",
+      "packages": [
+        "botan",
+        "libsodium",
+        "otcommon",
+        "zeromq"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+name: Android port
+on:
+  push:
+    branches: [test-android-port]
+permissions:
+  contents: read
+jobs:
+  port:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - trip: arm64-android
+            target: aarch64-linux-android
+          - trip: x64-android
+            target: x86_64-linux-android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Open-Transactions/vcpkg
+          ref: 75db8c794ee452e659161987397b91d587ba375e
+          path: v
+          persist-credentials: false
+      - run: |
+          rustup target add ${{ matrix.target }}
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" OT_ANDROID_PLATFORM=android-26
+          export VCPKG_ROOT="$PWD/v" VCPKG_MAX_CONCURRENCY=3
+          v/bootstrap-vcpkg.sh -disableMetrics
+          cd examples/zeromq-iroh
+          "$VCPKG_ROOT/vcpkg" install --triplet ${{ matrix.trip }} --overlay-ports="$GITHUB_WORKSPACE/ports" || { find "$VCPKG_ROOT/buildtrees" -name '*.log' -type f -printf '%T@ %p\n' |sort -nr|head -6|cut -d' ' -f2- | xargs -r -n1 tail -30; exit 1; }
+          for conf in Debug Release; do
+            cmake -S . -B "$conf" -G Ninja -DCMAKE_BUILD_TYPE="$conf" -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" -DANDROID_PLATFORM=android-26 -DANDROID_ABI=${{ matrix.trip == 'arm64-android' && 'arm64-v8a' || 'x86_64' }} -DVCPKG_TARGET_TRIPLET=${{ matrix.trip }} -DVCPKG_INSTALLED_DIR="$PWD/vcpkg_installed" -DVCPKG_MANIFEST_INSTALL=OFF
+            cmake --build "$conf"
+            file "$conf/check-iroh"
+          done

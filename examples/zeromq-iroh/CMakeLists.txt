@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.22)
+project(ot_zeromq_check LANGUAGES CXX)
+# Match vcpkg's /MT and /MTd triplet. The DLL and static-md triplets use /MD.
+if(MSVC AND VCPKG_TARGET_TRIPLET MATCHES "-windows-static$")
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+find_package(ZeroMQ CONFIG REQUIRED)
+add_executable(check-iroh main.cpp)
+target_compile_features(check-iroh PRIVATE cxx_std_17)
+target_link_libraries(check-iroh PRIVATE libzmq-static)
+enable_testing()
+add_test(NAME zeromq-capabilities COMMAND check-iroh)

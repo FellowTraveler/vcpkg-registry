@@ -1,0 +1,15 @@
+{
+  "name": "check-zmq",
+  "version": "1.0.0",
+  "dependencies": [
+    {
+      "name": "zeromq",
+      "default-features": false,
+      "features": [
+        "curve",
+        "iroh",
+        "sodium"
+      ]
+    }
+  ]
+}
