@@ -1,6 +1,6 @@
 {
   "name": "zeromq",
-  "version-date": "2026-12-22",
+  "version-date": "2026-12-23",
   "description": "The ZeroMQ lightweight messaging kernel is a library which extends the standard socket interfaces with features traditionally provided by specialised messaging middleware products",
   "homepage": "https://github.com/zeromq/libzmq",
   "license": "MPL-2.0",
@@ -23,7 +23,7 @@
       "description": "Build and install draft APIs"
     },
     "iroh": {
-      "description": "Enable the Open-Transactions draft Iroh transport (native Linux, macOS, Windows MSVC or Android NDK, requires stable Rust and Cargo)",
+      "description": "Enable the Open-Transactions draft Iroh transport",
       "supports": "((linux | osx) & native) | (android & (arm64 | x64)) | (windows & !uwp & !mingw & (x64 | arm64))",
       "dependencies": [
         {
@@ -32,7 +32,8 @@
           "features": [
             "draft"
           ]
-        }
+        },
+        "zmq-iroh"
       ]
     },
     "sodium": {
