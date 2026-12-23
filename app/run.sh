@@ -16,7 +16,7 @@ apksigner sign --ks test.jks --ks-pass pass:android --out check.apk aligned.apk
 adb install check.apk
 adb logcat -c
 adb shell am start -W -n org.zeromq.lab/.Check
-for i in {1..90}; do
+for i in {1..185}; do
     adb logcat -d > app.log
     if grep -qE 'IrohLab.*result=|Fatal signal|FATAL EXCEPTION' app.log; then break; fi
     sleep 1

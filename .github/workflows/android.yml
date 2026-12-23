@@ -1,7 +1,7 @@
-name: Android
+name: Android direct upload
 on:
   push:
-    branches: [test-android]
+    branches: [test-android-upload]
 permissions:
   contents: read
 jobs:
@@ -12,10 +12,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - abi: arm64-v8a
-            target: aarch64-linux-android
           - abi: x86_64
             target: x86_64-linux-android
+            gso: default
+          - abi: x86_64
+            target: x86_64-linux-android
+            gso: disabled
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,13 +37,17 @@ jobs:
       - run: |
           export CARGO_PROFILE_DEV_DEBUG=0
           rustup target add ${{ matrix.target }}
-          sed 's/^int main (/int run_suite (/;$i\    return 0;' zmq/tests/test_iroh.cpp >app/api_suite.inc
-          printf '\nadd_library(probe SHARED ../app/probe.cpp)\ntarget_link_libraries(probe PRIVATE libzmq-static)\n' >>zmq/CMakeLists.txt
+          cmake -S zmq -B host -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENABLE_DRAFTS=ON -DENABLE_IROH=ON -DBUILD_TESTS=OFF -DBUILD_STATIC=OFF -DWITH_TLS=OFF
+          cmake --build host --target libzmq -j3
+          c++ -std=c++17 -DZMQ_BUILD_DRAFT_API -Izmq/include app/probe.cpp -Lhost/lib -Wl,-rpath,"$PWD/host/lib" -lzmq -o responder
+          if [ "${{ matrix.gso }}" = disabled ]; then
+            sed -i '/QuicTransportConfig::builder()/a\        .enable_segmentation_offload(false)' zmq/src/iroh/src/network.rs
+            grep enable_segmentation_offload zmq/src/iroh/src/network.rs
+          fi
+          echo 'add_library(probe SHARED ../app/probe.cpp)' >> zmq/CMakeLists.txt
+          echo 'target_link_libraries(probe PRIVATE libzmq-static log)' >> zmq/CMakeLists.txt
           cmake -G Ninja -S zmq -B build -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake" -DANDROID_ABI=${{ matrix.abi }} -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Debug -DENABLE_IROH=ON -DENABLE_DRAFTS=ON -DBUILD_TESTS=ON -DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DENABLE_CPACK=OFF
-          cmake --build build --target test_iroh probe -j3
-          find build -type f -name test_iroh -exec file {} \;
-      - if: matrix.abi == 'x86_64'
-        run: |
+          cmake --build build --target libzmq-static -j3
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           echo y | sdkmanager 'system-images;android-35;google_apis;x86_64' || exit 1
@@ -54,6 +60,11 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >/tmp/emulator.log 2>&1 &
           timeout 180 adb wait-for-device || { tail -40 /tmp/emulator.log; exit 1; }
           timeout 150 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
-          adb push "$(find build -name test_iroh -type f | head -1)" build/iroh/x86_64-linux-android/debug/examples/legacy_greetings /data/local/tmp/
-          adb shell 'cd /data/local/tmp && chmod +x test_iroh legacy_greetings && ./test_iroh && ./test_iroh ./legacy_greetings'
+          ./responder >app/endpoint.inc 2>server.log &
+          pid=$!
+          trap 'cat server.log; kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..30}; do [ -s app/endpoint.inc ] && break; sleep 1; done
+          test -s app/endpoint.inc
+          cmake --build build --target probe -j3
           bash app/run.sh
+          wait "$pid"
