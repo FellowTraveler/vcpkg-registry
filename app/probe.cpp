@@ -75,6 +75,13 @@ int main()
         }
     }
     LOG("verified 32 MiB in %ld ms\n",elapsed(bulk));
+    unsigned char done = 1;
+    if (client) {
+        REQUIRE(zmq_send(s, &done, 1, 0) == 1);
+    } else {
+        done = 0;
+        REQUIRE(zmq_recv(s, &done, 1, 0) == 1 && done == 1);
+    }
     REQUIRE(!zmq_close(s) && !zmq_ctx_term(c));
     return 0;
 }
